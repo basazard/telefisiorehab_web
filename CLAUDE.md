@@ -115,6 +115,11 @@ design tokens live in its `src/styles.css`, already ported to `resources/css/app
   `storage/logs/alerts.log`. `php artisan alert:test`. `/health` (`HealthController`, header `X-Health-Token`, else 404;
   503 on any fail). `App\Support\Revision` reads `storage/app/revision.txt` (staff footer, alerts, /health).
   `SafeMail` writes `storage/app/last-mail-failure`.
+  E10 done: `php artisan pilot:check` (`App\Support\PilotCheck`; PASS/WARN/FAIL, exit 1 on FAIL; on staging the real-patient
+  checks only WARN; limits DRAFT: mail:test 7 days, backup 26 h, drill 35 days; licences read from the table in
+  `prd/legal/instrument-licences.md`). `deploy.sh` runs it whenever `PILOT_MODE=true` (copies `storage/app` state files into
+  the check checkout); `ALLOW_PILOT_FAIL=1` staging only, refused in production. Owner decision (a): production keeps
+  `PILOT_MODE=false` + `NOINDEX=true` (`config('pilot.noindex')`) until go-live day; the legal placeholder fails it now.
 - Exercise videos: `exercises.video_url` is empty; the program page shows a video link once it is filled.
 - Staff side (`prd/09-therapist-clinic-side.md`): S1 to S4 done (S4.4 clinic join code for patients deferred). `therapist.dashboard`, `therapist.patients` and
   `therapist.patients.show` exist (rules in `App\Support\Staff\Attention` and `Progress`, rows in `PatientOverview`,

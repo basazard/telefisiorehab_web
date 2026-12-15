@@ -39,9 +39,9 @@ class SecurityHeaders
         return str_starts_with((string) config('app.url'), 'https://');
     }
 
-    /** The pilot and staging must never appear in search engines. */
+    /** The pilot and staging must never appear in search engines; NOINDEX=true hides any site (production before go-live). */
     public static function noindex(): bool
     {
-        return (bool) config('pilot.mode') || app()->environment('staging');
+        return (bool) config('pilot.mode') || (bool) config('pilot.noindex') || app()->environment('staging');
     }
 }

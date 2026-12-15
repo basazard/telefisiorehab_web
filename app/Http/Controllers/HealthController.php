@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Console\Commands\MailTest;
 use App\Support\Backups;
+use App\Support\PilotCheck;
 use App\Support\Revision;
 use App\Support\SafeMail;
 use Carbon\CarbonImmutable;
@@ -22,11 +23,12 @@ use Throwable;
  */
 class HealthController extends Controller
 {
-    public const BACKUP_MAX_HOURS = 26;      // DRAFT: one daily backup plus two hours
+    // the same limits as the go-live check (E10), DRAFT
+    public const BACKUP_MAX_HOURS = PilotCheck::BACKUP_MAX_HOURS;
 
-    public const DRILL_MAX_DAYS = 35;        // DRAFT: a monthly drill plus a few days
+    public const DRILL_MAX_DAYS = PilotCheck::DRILL_MAX_DAYS;
 
-    public const MAIL_TEST_MAX_DAYS = 7;     // DRAFT, the same as the go-live check (E10)
+    public const MAIL_TEST_MAX_DAYS = PilotCheck::MAIL_TEST_MAX_DAYS;
 
     public function __invoke(Request $request): JsonResponse
     {

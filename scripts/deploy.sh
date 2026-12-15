@@ -9,9 +9,11 @@
 #   - the environment named here is the APP_ENV of this folder's .env;
 #   - the archive was built from exactly the commit now on origin/main (RELEASE_COMMIT inside the archive);
 #   - the clinical rules are signed off (php artisan clinical:gate, PRD 10);
-#   - production with PILOT_MODE=true: the go-live check (php artisan pilot:check, PRD 11 E10).
+#   - PILOT_MODE=true: the go-live check (php artisan pilot:check, PRD 11 E10). In production it must pass; on staging
+#     it rehearses the go-live (checks about real patients only warn there).
 # Overrides (logged in storage/logs/deploy-overrides.log, never for real patients):
 #   ALLOW_UNREVIEWED=1   deploy clinical rules that are not signed off
+#   ALLOW_PILOT_FAIL=1   staging only: deploy although pilot:check fails (refused in production)
 # Only the checks:  DEPLOY_CHECK_ONLY=1 bash scripts/deploy.sh <environment> release.tar.gz
 set -euo pipefail
 
@@ -27,6 +29,9 @@ case "$ENVIRONMENT" in
     production|staging) ;;
     *) fail "usage: bash scripts/deploy.sh <production|staging> [release.tar.gz]" ;;
 esac
+if [ "$ENVIRONMENT" = production ] && [ "${ALLOW_PILOT_FAIL:-0}" = 1 ]; then
+    fail "ALLOW_PILOT_FAIL is not allowed in production: fix what pilot:check reports"
+fi
 
 # the archive path is relative to where you ran the command; the app folder is the parent of scripts/
 RELEASE="$( (cd "$(dirname "$RELEASE_ARG")" 2>/dev/null && pwd) || true)/$(basename "$RELEASE_ARG")"
@@ -98,11 +103,26 @@ if [ "$GATE" != 0 ]; then
     fi
 fi
 
-# Go-live check (PRD 11 E10), production in pilot mode only
-if [ "$ENVIRONMENT" = production ] && grep -q '^PILOT_MODE=true' .env; then
+# Go-live check (PRD 11 E10) whenever PILOT_MODE=true: must pass in production, a rehearsal on staging
+if grep -q '^PILOT_MODE=true' .env; then
     say "Pilot go-live check"
     if (cd "$CHECK_DIR" && php artisan list --raw | grep -q '^pilot:check '); then
-        (cd "$CHECK_DIR" && php artisan pilot:check) || fail "the pilot go-live check failed (see above). Nothing was changed on the live site."
+        # the check runs in the release's temporary checkout: give it the live site's state files
+        for state in revision.txt last-mail-test last-mail-failure; do
+            if [ -f "storage/app/$state" ]; then cp "storage/app/$state" "$CHECK_DIR/storage/app/$state"; fi
+        done
+        if (cd "$CHECK_DIR" && php artisan pilot:check); then PILOT=0; else PILOT=1; fi
+        if [ "$PILOT" != 0 ]; then
+            if [ "$ENVIRONMENT" = staging ] && [ "${ALLOW_PILOT_FAIL:-0}" = 1 ]; then
+                printf '
+!! WARNING: deploying to staging although pilot:check fails (ALLOW_PILOT_FAIL=1). The override is logged. !!
+
+' >&2
+                log_override "ALLOW_PILOT_FAIL"
+            else
+                fail "the pilot go-live check failed (see above). Nothing was changed on the live site."
+            fi
+        fi
     else
         echo "pilot:check is not available yet in this release: skipped."
     fi

@@ -9,6 +9,9 @@ return [
     // The real clinic trial runs with PILOT_MODE=true: noindex, the pilot banner (E9) and the go-live check (E10).
     'mode' => (bool) env('PILOT_MODE', false),
 
+    // Keep the site out of search engines without pilot mode, e.g. production before go-live day (E10 decision (a)).
+    'noindex' => (bool) env('NOINDEX', false),
+
     // Who may register (E3): open, clinic_code (a valid clinic code is required) or closed (invitations only).
     'registration_mode' => env('REGISTRATION_MODE', 'clinic_code'),
 

@@ -30,7 +30,8 @@ Bila salah satu gagal, deploy berhenti dan situs yang sedang berjalan tidak beru
 - Arsip dibangun dari commit yang sekarang ada di `origin/main` (file `RELEASE_COMMIT` di dalam arsip).
 - Aturan klinis sudah disetujui (`php artisan clinical:gate`, PRD 10). Pengecualian `ALLOW_UNREVIEWED=1` dicatat di
   `storage/logs/deploy-overrides.log` dan tidak boleh dipakai bila ada pasien sungguhan.
-- Production dengan `PILOT_MODE=true`: pemeriksaan go-live `php artisan pilot:check` (dibuat di E10; sampai saat itu dilewati).
+- `PILOT_MODE=true`: pemeriksaan go-live `php artisan pilot:check` (lihat bagian di bawah). Di production harus lolos,
+  tanpa pengecualian. Di staging ini latihan: bila gagal, `ALLOW_PILOT_FAIL=1` boleh dipakai (dicatat), di production ditolak.
 
 `DEPLOY_CHECK_ONLY=1 bash scripts/deploy.sh <lingkungan> release.tar.gz` hanya menjalankan pemeriksaan.
 Setelah deploy, commit yang berjalan tertulis di `storage/app/revision.txt`.
@@ -139,3 +140,32 @@ Backup berjalan dari cron, tidak pernah dari aplikasi. Kata sandi database tidak
 4. **Monitor uptime dari luar** (misalnya UptimeRobot, gratis): pantau `https://telefisiorehab.com/up` setiap 5 menit
    dengan alert ke email Anda. Paket gratis tidak bisa mengirim header, jadi `/health` dicek manual.
 5. Revisi yang berjalan tampil di bagian bawah halaman staf: "Aturan klinis 2026.1 · v<commit>".
+
+## Pemeriksaan go-live: `php artisan pilot:check` (E10)
+
+Menampilkan tabel PASS, WARN dan FAIL. Satu FAIL saja berarti belum siap go-live (kode keluar 1). Jalankan kapan saja
+lewat SSH di folder aplikasi; `deploy.sh` menjalankannya sendiri bila `PILOT_MODE=true`.
+
+**Sebelum hari go-live** production memakai `PILOT_MODE=false` dan `NOINDEX=true` (situs tetap tidak masuk mesin
+pencari). Pada hari go-live: ubah ke `PILOT_MODE=true`, `php artisan config:cache`, lalu `php artisan pilot:check` harus
+tanpa FAIL.
+
+| Pemeriksaan | Bila FAIL |
+| --- | --- |
+| APP_ENV, APP_DEBUG, APP_URL https, Timezone | `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://...`, `APP_TIMEZONE=Asia/Jakarta` |
+| Mail settings | `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_FROM_ADDRESS` |
+| mail:test | `php artisan mail:test <alamat Anda>` (harus berhasil dalam 7 hari terakhir) |
+| MAIL_ALWAYS_TO | Kosongkan di production (di staging justru wajib diisi) |
+| Backup, Restore drill | Cron `backup-db.sh` (backup terbaru < 26 jam) dan `restore-drill.sh` (dalam 35 hari) |
+| Clinical sign-off | `php artisan clinical:status`; hapus `CLINICAL_SIGNOFF_REQUIRED` dari `.env` |
+| Instrument licences | Status `granted` di `prd/legal/instrument-licences.md`, atau matikan instrumennya |
+| Legal texts | Teks privasi dan syarat sudah ditinjau pengacara (penanda `TEKS SEMENTARA` dihapus) |
+| Demo accounts | Database ini berisi data demo (`@demo.test`): jangan pernah seed database pilot |
+| REGISTRATION_MODE | `clinic_code` atau `closed`, bukan `open` |
+| Admins | `php artisan pilot:create-admin` dan `pilot:create-clinic` |
+| Revision | Deploy dengan `scripts/deploy.sh` |
+| HEALTH_TOKEN, ALERT_EMAIL | Lihat bagian E6 |
+
+WARN tidak menghalangi go-live, tetapi sebaiknya dibereskan: `SUPPORT_EMAIL` kosong, `QUEUE_CONNECTION` bukan `sync`,
+`LOG_LEVEL=debug`, versi persetujuan masih `draft`. Di staging, pemeriksaan yang hanya berlaku untuk pasien sungguhan
+(APP_ENV, akun demo, MAIL_ALWAYS_TO, teks hukum, REGISTRATION_MODE) hanya WARN.
