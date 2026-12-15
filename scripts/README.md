@@ -112,3 +112,30 @@ Backup berjalan dari cron, tidak pernah dari aplikasi. Kata sandi database tidak
 5. **Salinan di luar server:** setiap minggu unduh file `.gpg` terbaru (hPanel File Manager atau SFTP) ke tempat yang
    aman di luar server. Tanpa passphrase file itu tidak bisa dibaca.
 6. **Backup bawaan Hostinger:** catat apa yang dicakup paket Anda. Kita tidak mengandalkannya.
+
+## Pemantauan dan alert error (E6)
+
+1. **`.env` setiap lingkungan:**
+
+   ```
+   ALERT_EMAIL=<alamat Anda>
+   HEALTH_TOKEN=<hasil: openssl rand -hex 32>
+   ```
+
+   Lalu `php artisan config:cache` (atau deploy ulang).
+2. **Uji alert:** `php artisan alert:test` mengirim satu email alert. Menjalankannya lagi dalam 15 menit tidak mengirim
+   apa pun (satu email per jenis error per 15 menit, DRAFT). Isi alert: waktu, lingkungan, revisi, alamat halaman tanpa
+   query string, user id, jenis error dan pesan singkat. Tidak pernah nama, email, isian formulir atau data kesehatan.
+   Setiap alert dicatat satu baris di `storage/logs/alerts.log`.
+3. **Cek kesehatan:** dari PC
+
+   ```
+   curl.exe -H "X-Health-Token: <token>" https://staging.telefisiorehab.com/health
+   ```
+
+   Hasilnya JSON: `ok`, `warn` atau `fail` untuk database, cache, penyimpanan, pengaturan email, `mail:test` terakhir,
+   kegagalan email terakhir, umur backup terbaru (gagal bila lebih dari 26 jam, DRAFT), uji pemulihan terakhir dan
+   revisi. Kode 503 bila ada yang `fail`. Tanpa token yang benar halaman ini 404.
+4. **Monitor uptime dari luar** (misalnya UptimeRobot, gratis): pantau `https://telefisiorehab.com/up` setiap 5 menit
+   dengan alert ke email Anda. Paket gratis tidak bisa mengirim header, jadi `/health` dicek manual.
+5. Revisi yang berjalan tampil di bagian bawah halaman staf: "Aturan klinis 2026.1 · v<commit>".

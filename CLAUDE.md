@@ -109,6 +109,12 @@ design tokens live in its `src/styles.css`, already ported to `resources/css/app
   14 daily and 8 weekly, DRAFT) and `scripts/restore-drill.sh` (scratch DB only, refuses the live DB or user, compares
   counts, drops the restored tables, writes `last-restore-drill`). Shared code in `scripts/lib/backup-common.sh`. The app
   only reads results: `App\Support\Backups` (config `pilot.backup_dir`).
+  E6 done: `App\Support\ErrorAlert` (registered first in `bootstrap/app.php`): one email per signature (class + file +
+  line) per 15 min (DRAFT) to `ALERT_EMAIL`; throttle in files (`storage/framework/error-alerts`, not the database cache);
+  emails and 8+ digit runs masked, database errors as SQL placeholders, path tokens masked, no input or query string;
+  `storage/logs/alerts.log`. `php artisan alert:test`. `/health` (`HealthController`, header `X-Health-Token`, else 404;
+  503 on any fail). `App\Support\Revision` reads `storage/app/revision.txt` (staff footer, alerts, /health).
+  `SafeMail` writes `storage/app/last-mail-failure`.
 - Exercise videos: `exercises.video_url` is empty; the program page shows a video link once it is filled.
 - Staff side (`prd/09-therapist-clinic-side.md`): S1 to S4 done (S4.4 clinic join code for patients deferred). `therapist.dashboard`, `therapist.patients` and
   `therapist.patients.show` exist (rules in `App\Support\Staff\Attention` and `Progress`, rows in `PatientOverview`,

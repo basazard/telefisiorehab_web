@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HealthController;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\Legal;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +27,9 @@ Route::get('robots.txt', fn () => response(
     200,
     ['Content-Type' => 'text/plain; charset=UTF-8'],
 ))->name('robots');
+
+// state of the database, cache, storage, mail, backups and the revision; needs the X-Health-Token header (PRD 11 E6)
+Route::get('health', HealthController::class)->name('health');
 
 Route::view('profile', 'profile')
     ->middleware(['auth', 'consent'])

@@ -23,8 +23,15 @@ class SafeMail
             return true;
         } catch (Throwable $e) {
             Log::error('mail.failed', ['user_id' => $userId, 'exception' => $e::class]);
+            @file_put_contents(self::lastFailurePath(), now()->toIso8601String());      // shown by /health (E6)
 
             return false;
         }
+    }
+
+    /** storage/app/last-mail-failure: the time of the last failed message. */
+    public static function lastFailurePath(): string
+    {
+        return storage_path('app/last-mail-failure');
     }
 }

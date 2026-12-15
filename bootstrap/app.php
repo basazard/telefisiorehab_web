@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureConsent;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ErrorAlert;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use App\Http\Middleware\EnsureProfileComplete;
@@ -37,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // error alert email to ALERT_EMAIL, throttled per signature (PRD 11 E6). Registered first: the database error
+        // callback below stops the chain.
+        $exceptions->report(fn (Throwable $e) => ErrorAlert::report($e));
 
         // A database error message contains the query's values (passwords, health data). Log the SQL with its
         // placeholders only (PRD 11 E2).
