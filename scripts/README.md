@@ -7,6 +7,9 @@
 | `smoke.sh` | PC (Git Bash) atau server | Memeriksa situs yang sudah terpasang: halaman publik dan header keamanan |
 | `backup-db.sh` | Server, lewat cron harian | Backup database terenkripsi, menyimpan 14 harian dan 8 mingguan (DRAFT) |
 | `restore-drill.sh` | Server (SSH), sebelum go-live lalu bulanan | Memulihkan backup terbaru ke database percobaan dan memeriksa isinya |
+| `build-release.sh` | GitHub Actions | Sama seperti `build-release.ps1`, untuk CI/CD |
+| `ci-deploy.sh` | GitHub Actions | Mengirim arsip rilis ke server lewat SSH |
+| `ci-deploy-gate.sh` | Server (`~/bin`), dipaksa pada kunci deploy | Satu-satunya perintah yang boleh dijalankan kunci GitHub: menyimpan arsip lalu menjalankan `deploy.sh` |
 
 ## Alur setiap rilis
 
@@ -193,3 +196,75 @@ Tidak ada pengaturan baru. Di staging semua email ini sampai ke alamat `MAIL_ALW
   SUPPORT_WHATSAPP=<nomor, mis. 0812...>
   SUPPORT_HOURS="Senin–Jumat, 09.00–17.00 WIB"
   ```
+
+## CI/CD dengan GitHub Actions
+
+Setelah disiapkan, setiap push ke `main` berjalan sendiri:
+
+1. Workflow `tests` lulus.
+2. Workflow `deploy` membangun satu `release.tar.gz`, memasangnya di **staging**, lalu menjalankan `smoke.sh`.
+3. **Production menunggu persetujuan Anda**: buka GitHub, tab Actions, run `deploy` itu, tombol **Review deployments**,
+   centang `production`, **Approve and deploy**. Arsip yang sama dipasang di production, lalu `smoke.sh`.
+
+Semua pemeriksaan `deploy.sh` tetap berlaku. Bila ada yang gagal, situs yang berjalan tidak berubah, run ditandai merah
+dan GitHub mengirim email. Bila Anda push lagi sebelum menyetujui production, setujui run yang terbaru: `deploy.sh`
+menolak arsip lama karena commit-nya bukan lagi `origin/main`.
+
+### Persiapan (sekali)
+
+**A. Kunci deploy** (di PC, Command Prompt). Kunci khusus untuk GitHub, tanpa passphrase:
+
+```
+ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\telefisiorehab-deploy -C "github-actions-deploy"
+type %USERPROFILE%\.ssh\telefisiorehab-deploy.pub
+```
+
+Tempel baris `ssh-ed25519 ...` (kunci **publik**) di hPanel, Advanced, SSH Access. Uji sekali:
+`ssh -i %USERPROFILE%\.ssh\telefisiorehab-deploy -p 65002 <user>@<host>`.
+
+**B. Gerbang di server** (SSH dengan kata sandi atau kunci Anda yang biasa, bukan kunci deploy):
+
+```
+mkdir -p ~/bin ~/.config
+curl -fsSL https://raw.githubusercontent.com/basazard/telefisiorehab_web/main/scripts/ci-deploy-gate.sh -o ~/bin/ci-deploy-gate.sh
+cat > ~/.config/telefisiorehab-deploy.conf <<'EOF2'
+STAGING_DIR=/home/<user>/<folder aplikasi staging>
+PRODUCTION_DIR=/home/<user>/<folder aplikasi production>
+EOF2
+chmod 600 ~/.config/telefisiorehab-deploy.conf
+```
+
+Lalu kunci deploy hanya boleh menjalankan gerbang itu (ganti `<user>`):
+
+```
+cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak
+sed -i 's#^\(ssh-[a-z0-9-]* [A-Za-z0-9+/=]* github-actions-deploy\)$#command="bash /home/<user>/bin/ci-deploy-gate.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding \1#' ~/.ssh/authorized_keys
+grep -c 'ci-deploy-gate' ~/.ssh/authorized_keys
+```
+
+Hasil `grep` harus `1`. Uji dari PC dengan kunci deploy: sekarang harus muncul
+`REFUSED: only 'deploy <staging|production> <commit>' is allowed`, bukan shell. Bila hPanel menulis ulang daftar kunci
+(misalnya setelah Anda menambah kunci lain), ulangi perintah `sed` di atas.
+
+**C. Secrets di GitHub** (repositori, Settings, Secrets and variables, Actions, tab Secrets):
+
+| Secret | Isi |
+| --- | --- |
+| `DEPLOY_SSH_KEY` | isi file kunci **privat** `telefisiorehab-deploy` (seluruhnya, termasuk baris BEGIN dan END) |
+| `DEPLOY_KNOWN_HOSTS` | baris kunci server, lihat di bawah |
+| `DEPLOY_HOST` | alamat IP server |
+| `DEPLOY_PORT` | `65002` |
+| `DEPLOY_USER` | username SSH |
+
+`DEPLOY_KNOWN_HOSTS`: karena Anda sudah pernah masuk dari PC, jalankan `ssh-keygen -F [<host>]:65002` dan salin baris
+yang **tidak** diawali `#`.
+
+**D. Environment** (Settings, Environments): buat `production`, centang **Required reviewers**, pilih akun Anda. `staging`
+tidak perlu persetujuan.
+
+**E. Nyalakan** (Settings, Secrets and variables, Actions, tab Variables): `CD_ENABLED` = `true`. Tanpa variabel ini
+workflow `deploy` tidak berjalan.
+
+Staging dengan `PILOT_MODE=true` menjalankan `pilot:check`: selesaikan dulu `.env` staging (E5, E6, E9), atau deploy
+pertama berhenti di sana. Membatalkan rilis: `git revert <commit>`, push, setujui production (lihat runbook).
+`ci-deploy-gate.sh` berubah? Ulangi perintah `curl` di langkah B.

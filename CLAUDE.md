@@ -134,6 +134,12 @@ design tokens live in its `src/styles.css`, already ported to `resources/css/app
   reads only; alerts from `storage/logs/alerts.log`), `prd/pilot/pilot-runbook.md` and `smoke-checklist.md` (Indonesian,
   owner edits `[perlu diisi]`), `prd/pilot/final-report.md` (DRAFT numbers, go-live checklist). Tag `pilot-ready` only on
   the owner's word.
+- CI/CD: `.github/workflows/deploy.yml` (after green `tests` on main; repo variable `CD_ENABLED=true`): build
+  (`scripts/build-release.sh`) → staging (auto) → production (environment `production`, owner approval), same archive,
+  `smoke.sh` after each. `scripts/ci-deploy.sh` sends it over SSH (secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`,
+  `DEPLOY_PORT`, `DEPLOY_USER`; pinned host key). On the server the deploy key is forced to `~/bin/ci-deploy-gate.sh`
+  (only `deploy <staging|production> <40-hex>`, archive on stdin, checks `RELEASE_COMMIT`, folders from
+  `~/.config/telefisiorehab-deploy.conf`), which runs `scripts/deploy.sh`. Hostinger SSH port 65002.
 - Exercise videos: `exercises.video_url` is empty; the program page shows a video link once it is filled.
 - Staff side (`prd/09-therapist-clinic-side.md`): S1 to S4 done (S4.4 clinic join code for patients deferred). `therapist.dashboard`, `therapist.patients` and
   `therapist.patients.show` exist (rules in `App\Support\Staff\Attention` and `Progress`, rows in `PatientOverview`,

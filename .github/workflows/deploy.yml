@@ -1,0 +1,115 @@
+name: deploy
+
+# CI/CD: after the `tests` workflow passed on a push to main, build one release archive, deploy it to staging
+# automatically, then to production after the owner approves (GitHub environment `production`, required reviewer).
+# The server side is scripts/ci-deploy-gate.sh (the deploy key can run nothing else) and scripts/deploy.sh, which keeps
+# every check: APP_ENV, the commit equals origin/main, clinical:gate and pilot:check. See scripts/README.md, "CI/CD".
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    # off until the owner finished the one-time setup and set the repository variable CD_ENABLED=true
+    if: vars.CD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Build the release archive
+        run: bash scripts/build-release.sh release.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.telefisiorehab.com
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Deploy to staging
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: bash scripts/ci-deploy.sh staging "${{ needs.build.outputs.commit }}" release.tar.gz
+
+      - name: Smoke check staging
+        run: bash scripts/smoke.sh https://staging.telefisiorehab.com --noindex
+
+  production:
+    needs: [build, staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production            # required reviewer: the owner approves every production deploy
+      url: https://telefisiorehab.com
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Deploy to production
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: bash scripts/ci-deploy.sh production "${{ needs.build.outputs.commit }}" release.tar.gz
+
+      # production is noindex before go-live (NOINDEX=true) and in pilot mode
+      - name: Smoke check production
+        run: bash scripts/smoke.sh https://telefisiorehab.com --noindex
