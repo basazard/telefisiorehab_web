@@ -179,3 +179,17 @@ tanpa nama pasien dan tanpa detail apa pun. Paling banyak satu email per orang s
 gagal, pasien tetap berjalan normal (dicatat sebagai `mail.failed`).
 
 Tidak ada pengaturan baru. Di staging semua email ini sampai ke alamat `MAIL_ALWAYS_TO`. Seeder demo tidak mengirim email.
+
+## Pita pilot, bantuan dan masukan (E9)
+
+- Staging menampilkan pita merah "STAGING" di setiap halaman. Situs dengan `PILOT_MODE=true` menampilkan pita
+  "Uji coba (pilot)" dengan tautan "Bantuan" dan "Kirim masukan". Selain itu tidak ada pita.
+- `/bantuan` (tanpa login): nomor darurat 112/119, email dan WhatsApp dukungan, jam layanan.
+- "Kirim masukan" membuka email ke `SUPPORT_EMAIL` berisi alamat halaman (tanpa query string) dan versi aplikasi saja.
+- `.env` setiap lingkungan:
+
+  ```
+  SUPPORT_EMAIL=<email dukungan>
+  SUPPORT_WHATSAPP=<nomor, mis. 0812...>
+  SUPPORT_HOURS="Senin–Jumat, 09.00–17.00 WIB"
+  ```

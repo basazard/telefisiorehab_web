@@ -14,6 +14,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-background font-sans text-foreground antialiased">
+    <x-pilot-ribbon />
         <header class="flex items-center justify-between px-6 py-5 md:px-12">
             <a href="/" class="flex items-center gap-2">
                 <x-application-logo />

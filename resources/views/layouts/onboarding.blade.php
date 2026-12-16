@@ -13,6 +13,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-[image:var(--gradient-soft)] bg-fixed font-sans antialiased text-foreground">
+    <x-pilot-ribbon />
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-6">
             <div class="flex items-center gap-3">
                 <div class="grid size-9 place-items-center rounded-xl bg-[image:var(--gradient-hero)] text-primary-foreground">

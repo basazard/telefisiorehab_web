@@ -13,6 +13,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-background font-sans text-foreground antialiased">
+    <x-pilot-ribbon />
         <div class="grid min-h-screen lg:grid-cols-2">
             {{-- brand panel (large screens) --}}
             <aside class="relative hidden overflow-hidden bg-[image:var(--gradient-hero)] p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">

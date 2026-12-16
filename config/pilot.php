@@ -27,6 +27,7 @@ return [
     // Shown on the help page (E9).
     'support_email' => env('SUPPORT_EMAIL') ?: null,
     'support_whatsapp' => env('SUPPORT_WHATSAPP') ?: null,
+    'support_hours' => env('SUPPORT_HOURS') ?: null,          // empty: App\Support\Help::DEFAULT_HOURS
 
     /*
      | Throttles (E2, DRAFT): [attempts, per seconds].

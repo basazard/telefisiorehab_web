@@ -21,7 +21,7 @@ if ($path === '/robots.txt') {
     return true;
 }
 
-if (! in_array($path, ['/', '/login', '/register', '/privasi', '/syarat', '/up'], true)) {
+if (! in_array($path, ['/', '/login', '/register', '/privasi', '/syarat', '/bantuan', '/up'], true)) {
     http_response_code(404);
 }
 

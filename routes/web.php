@@ -18,6 +18,9 @@ foreach (['privasi' => 'legal.privacy', 'syarat' => 'legal.terms'] as $page => $
     ]))->name($name);
 }
 
+// help and support contact, readable without an account (PRD 11 E9)
+Route::view('bantuan', 'help')->name('help');
+
 // consent to the current terms, privacy and data processing, before any other app page (PRD 11 E4)
 Volt::route('persetujuan', 'pages.consent')->middleware(['auth', 'verified'])->name('consent');
 

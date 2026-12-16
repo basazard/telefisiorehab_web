@@ -16,6 +16,7 @@
 </head>
 
 <body class="font-sans antialiased bg-background text-foreground">
+    <x-pilot-ribbon />
     <x-dashboard-shell :role="\Illuminate\Support\Str::headline(auth()->user()->role->value)"
         :user-name="auth()->user()->name" :nav="\App\Support\Navigation::for(auth()->user()->role)">
         {{ $slot }}

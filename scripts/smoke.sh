@@ -18,7 +18,7 @@ FAILS=0
 pass() { printf 'PASS  %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; FAILS=$((FAILS + 1)); }
 
-for path in / /login /register /privasi /syarat /up /robots.txt; do
+for path in / /login /register /privasi /syarat /bantuan /up /robots.txt; do
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL$path" || echo 000)"
     [ "$code" = 200 ] && pass "GET $path -> 200" || fail "GET $path -> $code (expected 200)"
 done

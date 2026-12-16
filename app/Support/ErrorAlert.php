@@ -106,10 +106,16 @@ class ErrorAlert
         }
 
         $request = request();
-        $path = '/'.ltrim($request->path(), '/');
-        $path = preg_replace('#/[A-Za-z0-9_\-.]{20,}#', '/[token]', $path) ?? '/';
 
-        return $request->method().' '.$path;
+        return $request->method().' '.self::safePath($request->path());
+    }
+
+    /** A URL path that is safe to show or send: leading slash, long tokens (reset, invitation, verify links) masked. */
+    public static function safePath(string $path): string
+    {
+        $path = '/'.ltrim($path, '/');
+
+        return preg_replace('#/[A-Za-z0-9_\-.]{20,}#', '/[token]', $path) ?? '/';
     }
 
     /** The logged-in user's id without a database query (the database may be down). */

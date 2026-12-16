@@ -12,6 +12,7 @@
         @vite(['resources/css/app.css'])
     </head>
     <body class="min-h-screen bg-background font-sans text-foreground antialiased">
+    <x-pilot-ribbon />
         <header class="border-b border-border px-4 py-4 md:px-8">
             <a href="{{ url('/') }}" class="font-display font-bold text-primary">TeleFisioRehab</a>
         </header>
