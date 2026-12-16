@@ -120,6 +120,12 @@ design tokens live in its `src/styles.css`, already ported to `resources/css/app
   `prd/legal/instrument-licences.md`). `deploy.sh` runs it whenever `PILOT_MODE=true` (copies `storage/app` state files into
   the check checkout); `ALLOW_PILOT_FAIL=1` staging only, refused in production. Owner decision (a): production keeps
   `PILOT_MODE=false` + `NOINDEX=true` (`config('pilot.noindex')`) until go-live day; the legal placeholder fails it now.
+  E8 done: `App\Support\Staff\StaffAlerts` via `StaffAlertObserver` (`#[ObservedBy]` on `RedFlagCheck` and
+  `ConsultationRequest`, after commit): a new stop (created locked, or `stopped_at` changed) or a new open request emails
+  clinic admins + the assigned therapist (all therapists if unassigned; platform admins without a clinic), active only.
+  `StaffReviewNotification`: count + login link only, no name, no item type. Sent with `defer()` through `SafeMail`;
+  30 min per recipient (DRAFT, cache). Demo seeders call `StaffAlerts::mute()` (in `DemoSeeder::guard()`). Tests use
+  `withoutDefer()`.
 - Exercise videos: `exercises.video_url` is empty; the program page shows a video link once it is filled.
 - Staff side (`prd/09-therapist-clinic-side.md`): S1 to S4 done (S4.4 clinic join code for patients deferred). `therapist.dashboard`, `therapist.patients` and
   `therapist.patients.show` exist (rules in `App\Support\Staff\Attention` and `Progress`, rows in `PatientOverview`,

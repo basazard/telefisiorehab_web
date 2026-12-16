@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToClinic;
+use App\Observers\StaffAlertObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use App\Support\Onboarding\RedFlags;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[ObservedBy(StaffAlertObserver::class)]     // staff email alerts (PRD 11 E8)
 class RedFlagCheck extends Model
 {
     use HasFactory, BelongsToClinic;

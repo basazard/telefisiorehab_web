@@ -169,3 +169,13 @@ tanpa FAIL.
 WARN tidak menghalangi go-live, tetapi sebaiknya dibereskan: `SUPPORT_EMAIL` kosong, `QUEUE_CONNECTION` bukan `sync`,
 `LOG_LEVEL=debug`, versi persetujuan masih `draft`. Di staging, pemeriksaan yang hanya berlaku untuk pasien sungguhan
 (APP_ENV, akun demo, MAIL_ALWAYS_TO, teks hukum, REGISTRATION_MODE) hanya WARN.
+
+## Email untuk staf (E8)
+
+Bila pasien dihentikan karena tanda bahaya, atau meminta konsultasi atau rujukan, staf klinik mendapat email
+"Ada pasien yang perlu ditinjau". Penerimanya: admin klinik dan terapis pasien itu (semua terapis klinik bila pasien belum
+punya terapis); untuk pasien tanpa klinik, admin platform. Email hanya berisi jumlah hal yang menunggu dan tombol masuk:
+tanpa nama pasien dan tanpa detail apa pun. Paling banyak satu email per orang setiap 30 menit (DRAFT). Bila server email
+gagal, pasien tetap berjalan normal (dicatat sebagai `mail.failed`).
+
+Tidak ada pengaturan baru. Di staging semua email ini sampai ke alamat `MAIL_ALWAYS_TO`. Seeder demo tidak mengirim email.

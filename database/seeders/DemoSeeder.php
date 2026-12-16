@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\Staff\StaffAlerts;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -32,6 +33,9 @@ class DemoSeeder extends Seeder
         if (! app()->environment(self::ENVIRONMENTS)) {
             throw new RuntimeException('Data demo hanya boleh di local atau staging, bukan di APP_ENV='.app()->environment().'.');
         }
+
+        // demo red flags and consultation requests must not email staff (PRD 11 E8)
+        StaffAlerts::mute();
     }
 
     /** Creates or updates a verified demo account. The password is only set when the account is new. */
