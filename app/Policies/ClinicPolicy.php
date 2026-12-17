@@ -6,10 +6,10 @@ use App\Enums\Role;
 use App\Models\Clinic;
 use App\Models\User;
 
-/** The clinic pages (PRD 09 S4): only a clinic admin of that clinic. Platform admins have no clinic pages yet. */
+/** The clinic pages (PRD 09 S4) for a clinic admin of that clinic; the platform admin's clinic list (PRD 12). */
 class ClinicPolicy
 {
-    /** Clinic dashboard and team list. */
+    /** Clinic dashboard, team list and patient accounts. */
     public function manage(User $user, Clinic $clinic): bool
     {
         return $user->role === Role::ClinicAdmin && (int) $user->clinic_id === (int) $clinic->id;
@@ -25,5 +25,17 @@ class ClinicPolicy
     public function invite(User $user, Clinic $clinic): bool
     {
         return $this->manage($user, $clinic);
+    }
+
+    /** The platform admin's clinic list: create clinics. */
+    public function create(User $user): bool
+    {
+        return $user->role === Role::PlatformAdmin;
+    }
+
+    /** Add a clinic admin, deactivate or reactivate a clinic. */
+    public function administer(User $user, Clinic $clinic): bool
+    {
+        return $user->role === Role::PlatformAdmin;
     }
 }

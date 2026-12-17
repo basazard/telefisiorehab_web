@@ -24,6 +24,7 @@ Status per 21 Oktober 2026.
 | 6 | Exercise / Telefisioterapi Recommendation | [06-exercise-recommendation.md](06-exercise-recommendation.md) | `/patient/intervention`, `/patient/program` |
 | 7 | Monitoring & Reassessment (+ Maintenance) | [07-monitoring-reassessment.md](07-monitoring-reassessment.md) | `/patient/evaluation` |
 | 8 | Hardening (perbaikan fondasi, non-fitur) | [08-hardening.md](08-hardening.md) | – |
+| 12 | Manajemen pengguna (admin platform, akun pasien) | [12-user-management.md](12-user-management.md) | `/admin/clinics`, `/admin/users`, `/clinic/patients` |
 
 ---
 

@@ -38,12 +38,10 @@ class LoginForm extends Form
             ]);
         }
 
-        if (Auth::user()->isDeactivated()) {
+        if ($reason = Auth::user()->lockOutReason()) {
             Auth::logout();
 
-            throw ValidationException::withMessages([
-                'form.email' => 'Akun Anda dinonaktifkan. Hubungi admin klinik Anda.',
-            ]);
+            throw ValidationException::withMessages(['form.email' => $reason]);
         }
 
         RateLimiter::clear($this->throttleKey());

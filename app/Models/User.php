@@ -75,4 +75,26 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->deactivated_at !== null;
     }
+
+    /**
+     * Why this account may not use the app (PRD 12): its own deactivation, or its clinic was deactivated.
+     * Null when it may. The message is shown at login and when an open session is ended.
+     */
+    public function lockOutReason(): ?string
+    {
+        if ($this->isDeactivated()) {
+            return 'Akun Anda dinonaktifkan. Hubungi admin klinik Anda.';
+        }
+
+        if ($this->clinic_id !== null && $this->clinic && ! $this->clinic->isActive()) {
+            return 'Klinik Anda tidak aktif lagi di TeleFisioRehab. Hubungi klinik Anda.';
+        }
+
+        return null;
+    }
+
+    public function isLockedOut(): bool
+    {
+        return $this->lockOutReason() !== null;
+    }
 }

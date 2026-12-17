@@ -24,6 +24,8 @@ class Navigation
             Role::PlatformAdmin => [
                 ['label' => 'Red flags', 'route' => 'staff.red-flags', 'icon' => 'shield-alert'],
                 ['label' => 'Konsultasi', 'route' => 'staff.consultations', 'icon' => 'message-square'],
+                ['label' => 'Klinik', 'route' => 'admin.clinics', 'icon' => 'building-2'],
+                ['label' => 'Pengguna', 'route' => 'admin.users', 'icon' => 'users'],
             ],
             default => [
                 ['label' => 'Clinic',     'route' => 'clinic.dashboard',     'icon' => 'building-2'],
@@ -31,6 +33,7 @@ class Navigation
                 ['label' => 'Red flags',  'route' => 'staff.red-flags',  'icon' => 'shield-alert'],
                 ['label' => 'Konsultasi', 'route' => 'staff.consultations', 'icon' => 'message-square'],
                 ['label' => 'Team',       'route' => 'clinic.team',          'icon' => 'user-cog'],
+                ['label' => 'Akun pasien', 'route' => 'clinic.patient-accounts', 'icon' => 'contact'],
             ],
         };
     }

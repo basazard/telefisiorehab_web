@@ -74,6 +74,13 @@ Route::middleware(['auth', 'verified', 'consent'])->group(function () {
     Route::middleware('role:clinic_admin')->prefix('clinic')->name('clinic.')->group(function () {
         Volt::route('dashboard', 'pages.clinic.dashboard')->name('dashboard');
         Volt::route('team', 'pages.clinic.team')->name('team');
+        Volt::route('patients', 'pages.clinic.patient-accounts')->name('patient-accounts');
+    });
+
+    // PRD 12: the platform admin manages clinics and accounts in the app
+    Route::middleware('role:platform_admin')->prefix('admin')->name('admin.')->group(function () {
+        Volt::route('clinics', 'pages.admin.clinics')->name('clinics');
+        Volt::route('users', 'pages.admin.users')->name('users');
     });
 
     Route::middleware('role:therapist,clinic_admin,platform_admin')->group(function () {

@@ -25,6 +25,21 @@ class Clinic extends Model
         });
     }
 
+    public const ACTIVE = 'active';
+    public const INACTIVE = 'inactive';
+
+    /** Every account of the clinic: staff and patients. */
+    public function users(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    /** An inactive clinic (PRD 12): its join code stops working and all its accounts are locked out. */
+    public function isActive(): bool
+    {
+        return $this->status === self::ACTIVE;
+    }
+
     /** A random code that no clinic has yet. */
     public static function newJoinCode(): string
     {

@@ -5,7 +5,11 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\User;
 
-/** Staff accounts (PRD 09 S4.3, D6): a clinic admin deactivates or reactivates therapists of the own clinic only. */
+/**
+ * Accounts (PRD 09 S4.3, D6; PRD 12).
+ * A clinic admin manages therapists and patients of the own clinic, never another admin, never themselves.
+ * A platform admin manages every account except their own.
+ */
 class UserPolicy
 {
     public function deactivate(User $user, User $target): bool
@@ -18,13 +22,36 @@ class UserPolicy
         return $this->manages($user, $target) && $target->isDeactivated();
     }
 
-    /** Never themselves, never another admin, never another clinic. */
+    /** A new set-password email: staff accounts only (patients use "lupa kata sandi"), platform admin only. */
+    public function sendSetPasswordLink(User $user, User $target): bool
+    {
+        return $user->role === Role::PlatformAdmin
+            && $user->id !== $target->id
+            && $target->role !== Role::Patient
+            && ! $target->isDeactivated();
+    }
+
+    /** Resend the verification email to an account that has not confirmed its address yet. */
+    public function resendVerification(User $user, User $target): bool
+    {
+        return $this->manages($user, $target)
+            && ! $target->hasVerifiedEmail()
+            && ! $target->isDeactivated();
+    }
+
     private function manages(User $user, User $target): bool
     {
+        if ($user->id === $target->id) {
+            return false;
+        }
+
+        if ($user->role === Role::PlatformAdmin) {
+            return true;
+        }
+
         return $user->role === Role::ClinicAdmin
             && $user->clinic_id !== null
-            && $target->role === Role::Therapist
-            && $user->id !== $target->id
+            && in_array($target->role, [Role::Therapist, Role::Patient], true)
             && (int) $user->clinic_id === (int) $target->clinic_id;
     }
 }

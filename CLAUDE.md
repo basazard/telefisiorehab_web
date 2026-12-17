@@ -134,6 +134,12 @@ design tokens live in its `src/styles.css`, already ported to `resources/css/app
   reads only; alerts from `storage/logs/alerts.log`), `prd/pilot/pilot-runbook.md` and `smoke-checklist.md` (Indonesian,
   owner edits `[perlu diisi]`), `prd/pilot/final-report.md` (DRAFT numbers, go-live checklist). Tag `pilot-ready` only on
   the owner's word.
+- User management (`prd/12-user-management.md`, U1 and U2 done): platform admin pages `admin.clinics` (create a clinic with
+  its admin, add an admin, deactivate/reactivate a clinic) and `admin.users` (search, filters, lock/unlock, set-password link for
+  staff, resend verification). Clinic admin page `clinic.patient-accounts`. All actions go through `App\Support\Accounts`
+  (policies `UserPolicy`, `ClinicPolicy`; log line `account.<action>` with ids only). An inactive clinic (`clinics.status`)
+  locks out every account of that clinic (`User::lockOutReason()`, used by `EnsureActive` and `LoginForm`). Moving a
+  patient to another clinic is deferred (privacy decision).
 - CI/CD: `.github/workflows/deploy.yml` (after green `tests` on main; repo variable `CD_ENABLED=true`): build
   (`scripts/build-release.sh`) → staging (auto) → production (environment `production`, owner approval), same archive,
   `smoke.sh` after each. `scripts/ci-deploy.sh` sends it over SSH (secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`,
