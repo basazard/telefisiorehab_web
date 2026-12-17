@@ -43,8 +43,9 @@ Setelah deploy, commit yang berjalan tertulis di `storage/app/revision.txt`.
 
 1. **hPanel:** tambahkan subdomain `staging.telefisiorehab.com`, aktifkan SSL, buat database MySQL dan user **terpisah**
    dari production.
-2. **Document root:** arahkan subdomain ke folder `public/` aplikasi staging, dengan cara yang sama seperti production
-   **[perlu diisi: cara yang dipakai production, mis. symlink `public_html` atau document root di hPanel]**.
+2. **Document root:** sama seperti production: aplikasi ada di `~/domains/<domain>/app`, dan `public_html` adalah symlink
+   ke folder `public` aplikasi (`cd ~/domains/staging.telefisiorehab.com && ln -s app/public public_html`, setelah
+   `public_html` bawaan dikosongkan dan dihapus).
 3. **SSH:** `git clone https://github.com/basazard/telefisiorehab_web.git <folder staging>`, lalu di folder itu
    `cp .env.example .env` dan `php artisan key:generate`.
 4. **`.env` staging** (isi nilai Anda sendiri; jangan pernah di-commit):
